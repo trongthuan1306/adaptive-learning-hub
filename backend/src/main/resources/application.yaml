@@ -1,0 +1,93 @@
+server:
+  port: 8080
+
+application:
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET}
+      access-token-expiration: 7200000
+      refresh-token-expiration: 604800000
+
+mail:
+  from-email: ${SMTP_FROM_EMAIL}
+  frontend-url: http://localhost:5173
+
+email-verification:
+  token-expiration-minutes: 1440
+  resend-cooldown-seconds: 60
+
+password-reset:
+  token-expiration-minutes: 15
+  resend-cooldown-seconds: 60
+
+google:
+  oauth:
+    client-id: ${GOOGLE_CLIENT_ID}
+
+spring:
+  application:
+    name: backend
+
+  mail:
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/aistudyhub_pgvector_test
+    username: postgres
+    password: 123456
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  # ── File upload limits ───────────────────────────────────────────────────────
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 500MB      # Maximum size per uploaded file
+      max-request-size: 500MB   # Maximum total request size
+
+# ── Custom app settings ────────────────────────────────────────────────────────
+app:
+  upload:
+    dir: uploads   # Files will be saved to a folder named "uploads" in the project root
+# ── Frontend URL (used to build share links returned to User A) ──────────────
+  frontend:
+    base-url: http://localhost:5173
+
+Cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
+
+ai:
+  service:
+    base-url: http://localhost:8000
+
+# ── Vector store configuration ─────────────────────────────────────────────────
+# Options: "pgvector" or "pinecone"
+# When "pgvector", semantic search queries pgvector directly from Spring Boot.
+# When "pinecone", semantic search goes through Python AI service (legacy).
+vector:
+  store: pgvector
+
+payment:
+  vnpay:
+    tmn-code: "T4HAJOXL"
+    hash-secret: "PK3LLYU09798QYZBW0Y3GCQPEQZ7HVZD"
+    pay-url: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+    return-url: "http://localhost:8080/api/payments/vnpay-return"
+    api-url: "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction"
