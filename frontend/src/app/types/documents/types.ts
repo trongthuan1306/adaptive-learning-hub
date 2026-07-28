@@ -3,7 +3,12 @@ import type {
   DocumentStatus as UiDocumentStatus,
 } from "../../constants/documentStatus";
 
-export type ProcessStatus = "UPLOADED" | "PROCESSING" | "PROCESSED" | "FAILED";
+export type ProcessStatus =
+  | "UPLOADED"
+  | "STORED_ONLY"
+  | "PROCESSING"
+  | "PROCESSED"
+  | "FAILED";
 export type BackendDocumentStatus = "ACTIVE" | "DELETED";
 
 export interface DocumentResponse {

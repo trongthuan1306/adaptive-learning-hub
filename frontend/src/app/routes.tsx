@@ -21,6 +21,10 @@ import { NotificationsPage } from "./components/notifications/NotificationsPage"
 
 // Student dashboard
 import { StudentDashboard } from "./pages/dashboard/StudentDashboard";
+import { LearningDashboardPage } from "./pages/learning/LearningDashboardPage";
+import { LearningCourseDetailPage } from "./pages/learning/LearningCourseDetailPage";
+import { StudentCoursesPage } from "./pages/learning/StudentCoursesPage";
+import { TeacherCoursesPage } from "./pages/learning/TeacherCoursesPage";
 
 // Document and library
 import { TrashPage } from "./pages/trash/TrashPage";
@@ -94,7 +98,7 @@ function ManagementOnly({ children }: { children: React.ReactNode }) {
   const normalizedRole = role.toUpperCase().replace("ROLE_", "");
   return normalizedRole === "ADMIN" || normalizedRole === "MANAGER"
     ? children
-    : <Navigate to="/app/dashboard" replace />;
+    : <Navigate to="/app/learning" replace />;
 }
 
 export const router = createBrowserRouter([
@@ -167,7 +171,7 @@ export const router = createBrowserRouter([
             index: true,
             element: (
               <Navigate
-                to="dashboard"
+                to="learning"
                 replace
               />
             ),
@@ -177,6 +181,26 @@ export const router = createBrowserRouter([
           {
             path: "dashboard",
             element: <StudentDashboard />,
+          },
+          {
+            path: "learning",
+            element: <LearningDashboardPage />,
+          },
+          {
+            path: "learning/courses",
+            element: <StudentCoursesPage mode="enrolled" />,
+          },
+          {
+            path: "learning/courses/discover",
+            element: <StudentCoursesPage mode="discover" />,
+          },
+          {
+            path: "learning/teacher/courses",
+            element: <TeacherCoursesPage />,
+          },
+          {
+            path: "learning/courses/:courseId",
+            element: <LearningCourseDetailPage />,
           },
 
           // Upload

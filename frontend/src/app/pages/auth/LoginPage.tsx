@@ -289,7 +289,7 @@ export function LoginPage() {
           });
         } else {
           navigate(
-            "/app/dashboard",
+            "/app/learning",
             {
               replace: true,
             },

@@ -7,11 +7,13 @@ import {
 
 import {
   Activity,
+  Compass,
   CreditCard,
   FileSearch,
   FileText,
   Flag,
   Folder,
+  GraduationCap,
   HardDrive,
   LayoutDashboard,
   Library,
@@ -21,6 +23,7 @@ import {
   Moon,
   Puzzle,
   Package,
+  Presentation,
   Share2,
   ShieldCheck,
   Sun,
@@ -352,6 +355,11 @@ export function DashboardLayout({
     return role === "MANAGER" || role === "ROLE_MANAGER";
   }, [displayRole]);
 
+  const isCurrentTeacher = useMemo(() => {
+    const role = displayRole.trim().toUpperCase().replace("ROLE_", "");
+    return role === "TEACHER";
+  }, [displayRole]);
+
   const roleText = useMemo(() => {
     if (isCurrentAdmin) {
       return "Administrator";
@@ -359,10 +367,11 @@ export function DashboardLayout({
 
     if (isCurrentManager) return "Manager";
 
-    return `User · ${displayPlan}`;
+    return `${isCurrentTeacher ? "Teacher" : "Student"} · ${displayPlan}`;
   }, [
     isCurrentAdmin,
     isCurrentManager,
+    isCurrentTeacher,
     displayPlan,
   ]);
 
@@ -499,9 +508,19 @@ export function DashboardLayout({
 
   const studentLinks = [
     {
-      to: "/app/dashboard",
+      to: "/app/learning",
       icon: LayoutDashboard,
-      label: "Dashboard",
+      label: "Learning Overview",
+    },
+    {
+      to: "/app/learning/courses",
+      icon: GraduationCap,
+      label: "My Courses",
+    },
+    {
+      to: "/app/learning/courses/discover",
+      icon: Compass,
+      label: "Discover Courses",
     },
     {
       to: "/app/library",
@@ -575,6 +594,20 @@ export function DashboardLayout({
     },
   ];
 
+  const teacherLinks = [
+    {
+      to: "/app/learning",
+      icon: LayoutDashboard,
+      label: "Teaching Overview",
+    },
+    {
+      to: "/app/learning/teacher/courses",
+      icon: Presentation,
+      label: "My Courses",
+    },
+    ...studentLinks.slice(3),
+  ];
+
   const adminGroups = [
     {
       title: "Overview",
@@ -631,7 +664,7 @@ export function DashboardLayout({
     ),
   }));
 
-  const links = studentLinks;
+  const links = isCurrentTeacher ? teacherLinks : studentLinks;
 
   const isExactActive = (
     to: string,
@@ -649,6 +682,17 @@ export function DashboardLayout({
           "/app/profile" ||
         location.pathname ===
           "/app/change-password"
+      );
+    }
+
+    if (to === "/app/learning") {
+      return location.pathname === "/app/learning";
+    }
+
+    if (to === "/app/learning/courses") {
+      return (
+        location.pathname === to ||
+        /^\/app\/learning\/courses\/\d+$/.test(location.pathname)
       );
     }
 
@@ -736,7 +780,7 @@ export function DashboardLayout({
                 }}
                 className="truncate text-xl font-bold tracking-tight text-slate-800 dark:text-white"
               >
-                AI Study Hub
+                Adaptive Learning
               </motion.span>
             )}
           </div>
@@ -973,7 +1017,7 @@ export function DashboardLayout({
         </header>
 
         <main className="flex-1 overflow-y-auto bg-slate-50 p-6 dark:bg-slate-950 md:p-8">
-          <div className="mx-auto max-w-7xl">
+          <div className="mx-auto w-full max-w-[1800px]">
             <Outlet />
           </div>
         </main>

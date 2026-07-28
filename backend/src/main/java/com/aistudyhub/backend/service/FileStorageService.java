@@ -60,15 +60,8 @@ public class FileStorageService {
 
         String extension = getExtension(originalFileName).toLowerCase();
 
-        if (!ALLOWED_EXTENSIONS.contains(extension)) {
-            throw new IllegalArgumentException(
-                    "Unsupported file type: ." + extension +
-                            ". Allowed types: pdf, docx, pptx, txt, xls, xlsx, ppt, " +
-                            "png, jpg, jpeg, webp, gif, " +
-                            "mp4, mov, avi, mkv, " +
-                            "mp3, wav, m4a, ogg"
-            );
-        }
+        // Unsupported AI formats are still stored. DocumentService marks them
+        // STORED_ONLY and does not dispatch them to the extraction pipeline.
 
         // Create the uploads directory if it doesn't exist yet
         Path uploadPath = Paths.get(uploadDir);
@@ -80,8 +73,9 @@ public class FileStorageService {
         // Không dùng tên file gốc để lưu vật lý nữa
         // Tránh lỗi tiếng Việt có dấu khi Python upload Gemini
         // Ví dụ: "ảnh có chữ.jpg" -> "a1b2c3d4e5f67890.jpg"
+        String safeExtension = extension.replaceAll("[^a-z0-9]", "");
         String uniqueFileName = UUID.randomUUID().toString().replace("-", "")
-                + "." + extension;
+                + (safeExtension.isBlank() ? ".bin" : "." + safeExtension);
 
         // Save the file bytes to disk
         Path targetPath = uploadPath.resolve(uniqueFileName);
@@ -118,6 +112,12 @@ public class FileStorageService {
         }
 
         return getMimeTypeFromFileName(file.getOriginalFilename());
+    }
+
+    public boolean isAiProcessable(MultipartFile file) {
+        return ALLOWED_EXTENSIONS.contains(
+                getExtension(file.getOriginalFilename()).toLowerCase()
+        );
     }
 
     // ─── Helper ────────────────────────────────────────────────────────────────
@@ -358,4 +358,4 @@ public class FileStorageService {
                     "Failed to delete shared submission file: " + storedFileName, e);
         }
     }
-}
+}

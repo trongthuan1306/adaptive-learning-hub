@@ -5,6 +5,7 @@ import com.aistudyhub.backend.dto.request.RegisterRequest;
 import com.aistudyhub.backend.dto.response.AuthResponse;
 import com.aistudyhub.backend.entity.RefreshToken;
 import com.aistudyhub.backend.entity.User;
+import com.aistudyhub.backend.enums.RegistrationAccountType;
 import com.aistudyhub.backend.enums.UserRole;
 import com.aistudyhub.backend.enums.UserStatus;
 import com.aistudyhub.backend.exception.EmailAlreadyUsedException;
@@ -57,7 +58,7 @@ public class AuthService {
                 .email(email)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName().trim())
-                .role(UserRole.USER)
+                .role(resolveRegistrationRole(request))
                 .status(UserStatus.ACTIVE)
                 .emailVerified(false)
                 .provider(com.aistudyhub.backend.enums.UserAuthProvider.LOCAL)
@@ -73,6 +74,15 @@ public class AuthService {
         subscriptionService.assignFreePlan(user);
 
         return emailVerificationService.createAndSendInitialVerification(user, null, null);
+    }
+
+    private UserRole resolveRegistrationRole(RegisterRequest request) {
+        if (request.getAccountType() == null
+                || request.getAccountType()
+                == RegistrationAccountType.STUDENT) {
+            return UserRole.USER;
+        }
+        return UserRole.TEACHER;
     }
 
     // Dang nhap bang email/password.

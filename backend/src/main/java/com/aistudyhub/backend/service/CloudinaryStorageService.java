@@ -3,6 +3,7 @@ package com.aistudyhub.backend.service;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpEntity;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
@@ -25,6 +27,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CloudinaryStorageService {
 
     private static final String STORAGE_PROVIDER = "CLOUDINARY";
@@ -40,6 +43,10 @@ public class CloudinaryStorageService {
     @Value("${cloudinary.api-secret:}")
     private String apiSecret;
 
+    @Value("${cloudinary.fallback-to-local:false}")
+    private boolean fallbackToLocal;
+
+    private final FileStorageService fileStorageService;
     private final RestTemplate restTemplate = new RestTemplate();
 
     public UploadResult upload(MultipartFile file) {
@@ -48,7 +55,26 @@ public class CloudinaryStorageService {
         String resourceType = resolveResourceType(extension);
         String publicId = buildPublicId(resourceType, extension);
 
-        return uploadResource(file.getResource(), originalFilename, file.getSize(), resourceType, publicId);
+        try {
+            return uploadResource(
+                    file.getResource(),
+                    originalFilename,
+                    file.getSize(),
+                    resourceType,
+                    publicId
+            );
+        } catch (IllegalStateException exception) {
+            if (!fallbackToLocal) throw exception;
+            return storeLocally(file, originalFilename);
+        } catch (HttpClientErrorException exception) {
+            if (!fallbackToLocal || exception.getStatusCode().value() != 401) {
+                throw cloudinaryUploadException(exception);
+            }
+            log.warn(
+                    "Cloudinary rejected upload authentication; using local storage fallback"
+            );
+            return storeLocally(file, originalFilename);
+        }
     }
 
     public UploadResult upload(Resource resource, String originalFilename, long fileSize) {
@@ -154,6 +180,47 @@ public class CloudinaryStorageService {
                     "Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET."
             );
         }
+    }
+
+    private UploadResult storeLocally(
+            MultipartFile file,
+            String originalFilename
+    ) {
+        try {
+            String storedFileName = fileStorageService.saveFile(file);
+            return UploadResult.builder()
+                    .publicId(storedFileName)
+                    .secureUrl(null)
+                    .resourceType(resolveResourceType(
+                            getExtension(originalFilename).toLowerCase()
+                    ))
+                    .originalFilename(originalFilename)
+                    .fileSize(file.getSize())
+                    .storageProvider("LOCAL")
+                    .build();
+        } catch (Exception exception) {
+            throw new RuntimeException(
+                    "Cloud upload failed and the local fallback could not save the file",
+                    exception
+            );
+        }
+    }
+
+    private RuntimeException cloudinaryUploadException(
+            HttpClientErrorException exception
+    ) {
+        if (exception.getStatusCode().value() == 401) {
+            return new RuntimeException(
+                    "Cloudinary authentication failed. Verify CLOUDINARY_CLOUD_NAME, "
+                            + "CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.",
+                    exception
+            );
+        }
+        return new RuntimeException(
+                "Cloudinary upload failed with status "
+                        + exception.getStatusCode().value(),
+                exception
+        );
     }
 
     private String signUpload(String publicId, long timestamp) {

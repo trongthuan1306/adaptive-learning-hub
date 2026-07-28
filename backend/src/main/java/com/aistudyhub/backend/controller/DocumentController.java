@@ -202,6 +202,11 @@ public class DocumentController {
         return documentFileService.viewFile(id);
     }
 
+    @GetMapping("/{id}/text-preview")
+    public ResponseEntity<?> textPreview(@PathVariable Long id) {
+        return ResponseEntity.ok(documentFileService.textPreview(id));
+    }
+
     // ─── GET /api/documents/{id}/download ────────────────────────────────────────
     // Forces a browser download with the original file name.
 

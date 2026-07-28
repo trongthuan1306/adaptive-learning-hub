@@ -7,7 +7,6 @@ import com.aistudyhub.backend.entity.SubscriptionPlan;
 import com.aistudyhub.backend.entity.User;
 import com.aistudyhub.backend.entity.UserSubscription;
 import com.aistudyhub.backend.enums.SubscriptionStatus;
-import com.aistudyhub.backend.enums.UserRole;
 import com.aistudyhub.backend.repository.SubscriptionPlanRepository;
 import com.aistudyhub.backend.repository.UserRepository;
 import com.aistudyhub.backend.repository.UserSubscriptionRepository;
@@ -34,15 +33,16 @@ public class SubscriptionService {
 
     @Transactional
     // user đăng ký tài khoản auto freeplan
-    public void assignFreePlan(User user) {
-        if (user.getRole() != UserRole.USER) {
+    public UserSubscription assignFreePlan(User user) {
+        if (rolePolicyService.isManagementAccount(user)) {
             log.info("Skip assigning FREE plan to management account userId={}, role={}",
                     user.getId(), user.getRole());
-            return;
+            return null;
         }
 
-        assignPlan(user, "FREE");
+        UserSubscription subscription = assignPlan(user, "FREE");
         log.info("Assigned FREE plan to user ID: {}", user.getId());
+        return subscription;
     }
 
     @Transactional
@@ -51,7 +51,7 @@ public class SubscriptionService {
         log.info("Assigned PRO plan to user ID: {}", user.getId());
     }
 
-    private void assignPlan(User user, String planCode) {
+    private UserSubscription assignPlan(User user, String planCode) {
         SubscriptionPlan plan = subscriptionPlanRepository.findByCode(planCode)
                 .orElseThrow(() -> new RuntimeException("Critical: " + planCode + " plan not found in database"));
 
@@ -69,14 +69,31 @@ public class SubscriptionService {
         subscription.setStartDate(LocalDateTime.now());
         subscription.setEndDate(null);
 
-        userSubscriptionRepository.save(subscription);
+        return userSubscriptionRepository.save(subscription);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
 
     public UserSubscription getCurrentSubscription(Long userId) {
         return userSubscriptionRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("User subscription not found for user ID: " + userId));
+                .orElseGet(() -> {
+                    User user = userRepository.findById(userId)
+                            .orElseThrow(() -> new RuntimeException(
+                                    "User not found with id: " + userId
+                            ));
+                    if (rolePolicyService.isManagementAccount(user)) {
+                        throw new RuntimeException(
+                                "Subscriptions do not apply to management account user ID: "
+                                        + userId
+                        );
+                    }
+                    log.warn(
+                            "Subscription missing for userId={}, role={}; assigning FREE plan",
+                            userId,
+                            user.getRole()
+                    );
+                    return assignFreePlan(user);
+                });
     }
 
     @Transactional

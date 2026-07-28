@@ -39,6 +39,7 @@ public class DocumentProcessingAsyncService {
     private final DocumentRepository documentRepository;
     private final AiIntegrationService aiIntegrationService;
     private final NotificationService notificationService;
+    private final CourseSkillExtractionService skillExtractionService;
 
     /**
      * Runs document AI processing (text extraction → chunking → embedding → vector store)
@@ -100,6 +101,7 @@ public class DocumentProcessingAsyncService {
                     documentId, result);
 
             if (result == DocumentProcessStatus.PROCESSED) {
+                skillExtractionService.extractForDocument(documentId);
                 documentRepository.findById(documentId).ifPresent(processedDocument ->
                         notificationService.create(
                                 processedDocument.getUser(),

@@ -46,6 +46,9 @@ public class AiIntegrationService {
     @Value("${vector.store:pgvector}")
     private String vectorStore;
 
+    @Value("${app.upload.dir:uploads}")
+    private String uploadDir;
+
     // ─── Main entry point ─────────────────────────────────────────────────────
 
     public DocumentProcessStatus processDocument(
@@ -58,9 +61,16 @@ public class AiIntegrationService {
             // Mark as PROCESSING; clear any old error message
             updateDocumentMetadata(documentId, DocumentProcessStatus.PROCESSING, null, null);
 
-            String fileLocation = isRemoteUrl(filePath)
-                    ? filePath
-                    : Paths.get(filePath).toAbsolutePath().toString();
+            String fileLocation;
+            if (isRemoteUrl(filePath)) {
+                fileLocation = filePath;
+            } else if (filePath != null && !filePath.isBlank()) {
+                fileLocation = Paths.get(filePath).toAbsolutePath().toString();
+            } else {
+                fileLocation = Paths.get(uploadDir, fileName)
+                        .toAbsolutePath()
+                        .toString();
+            }
             log.info("Stored file location: {} | Location sent to AI: {}", filePath, fileLocation);
             String url = aiServiceBaseUrl + "/process-document";
             HttpHeaders headers = new HttpHeaders();

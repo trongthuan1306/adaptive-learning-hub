@@ -25,8 +25,20 @@ public class Quiz {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "document_id", nullable = false)
+    @JoinColumn(name = "document_id")
     private Document document;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id")
+    private Course course;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_student_id")
+    private User assignedStudent;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "learning_path_id")
+    private LearningPath learningPath;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -45,6 +57,22 @@ public class Quiz {
 
     @Column(name = "question_count")
     private Integer questionCount;
+
+    @Column(name = "status", length = 20)
+    @Builder.Default
+    private String status = "DRAFT";
+
+    @Column(name = "duration_minutes")
+    @Builder.Default
+    private Integer durationMinutes = 30;
+
+    @Column(name = "passing_score")
+    @Builder.Default
+    private Integer passingScore = 60;
+
+    @Column(name = "review_enabled", nullable = false)
+    @Builder.Default
+    private Boolean reviewEnabled = false;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

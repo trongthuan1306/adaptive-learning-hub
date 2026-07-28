@@ -41,7 +41,7 @@ export interface GetAiReadyDocumentsParams {
 export interface UploadDocumentPayload {
   file: File;
   title: string;
-  userId: number;
+  userId?: number;
   folderId?: number | null;
   description?: string;
   documentType?: string;
@@ -377,9 +377,9 @@ export const documentApi = {
 
     const params: Record<string, unknown> = {
       title: payload.title,
-      userId: payload.userId,
     };
 
+    if (payload.userId) params.userId = payload.userId;
     if (payload.description) params.description = payload.description;
     if (payload.documentType) params.documentType = payload.documentType;
     if (payload.visibility) params.visibility = payload.visibility;
@@ -430,11 +430,25 @@ export const documentApi = {
   },
 
   // GET /api/documents/{id}/file
-  getDocumentFile(id: number) {
+    getDocumentFile(id: number) {
     return api.get(`/api/documents/${id}/file`, {
       responseType: "blob",
     });
-  },
+    },
+
+    getDocumentTextPreview(id: number) {
+      return api.get<{
+        documentId: number;
+        title: string;
+        processStatus:
+          | "UPLOADED"
+          | "STORED_ONLY"
+          | "PROCESSING"
+          | "PROCESSED"
+          | "FAILED";
+        content: string;
+      }>(`/api/documents/${id}/text-preview`);
+    },
 
   // GET /api/documents/{id}/download
   downloadDocument(id: number) {

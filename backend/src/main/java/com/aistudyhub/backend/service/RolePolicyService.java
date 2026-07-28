@@ -59,8 +59,10 @@ public class RolePolicyService {
     }
 
     public void requireUserSubscriptionTarget(User targetUser) {
-        if (targetUser == null || targetUser.getRole() != UserRole.USER) {
-            throw new ForbiddenException("Subscriptions apply only to regular user accounts");
+        if (targetUser == null || isManagementAccount(targetUser)) {
+            throw new ForbiddenException(
+                    "Subscriptions apply only to student and teacher accounts"
+            );
         }
     }
 }

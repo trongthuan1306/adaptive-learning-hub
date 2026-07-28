@@ -1,5 +1,6 @@
 package com.aistudyhub.backend.dto.request;
 
+import com.aistudyhub.backend.enums.RegistrationAccountType;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,4 +27,10 @@ public class RegisterRequest {
     @NotBlank(message = "The full name cannot be blank.")
     @Size(max = 150, message = "The name is too long.")
     private String fullName;
+
+    /**
+     * Optional for backward compatibility. Existing clients that omit this
+     * field continue to register as STUDENT/USER.
+     */
+    private RegistrationAccountType accountType;
 }

@@ -1,6 +1,11 @@
 package com.aistudyhub.backend.service;
 
 import com.aistudyhub.backend.dto.response.DocumentResponse;
+import com.aistudyhub.backend.dto.response.DocumentTextPreviewResponse;
+import com.aistudyhub.backend.entity.DocumentProcessStatus;
+import com.aistudyhub.backend.entity.Document;
+import com.aistudyhub.backend.entity.DocumentChunk;
+import com.aistudyhub.backend.repository.DocumentChunkRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -19,6 +24,28 @@ public class DocumentFileService {
 
     private final DocumentService documentService;
     private final FileStorageService fileStorageService;
+    private final DocumentAccessService documentAccessService;
+    private final DocumentChunkRepository documentChunkRepository;
+
+    public DocumentTextPreviewResponse textPreview(Long documentId) {
+        Document document = documentAccessService.getAccessibleDocument(documentId);
+        StringBuilder content = new StringBuilder();
+        if (document.getProcessStatus() == DocumentProcessStatus.PROCESSED) {
+            for (DocumentChunk chunk : documentChunkRepository
+                    .findByDocument_IdOrderByChunkIndexAsc(documentId)) {
+                if (content.length() >= 200_000) break;
+                String text = chunk.getChunkText();
+                int remaining = 200_000 - content.length();
+                content.append(text, 0, Math.min(text.length(), remaining)).append("\n\n");
+            }
+        }
+        return new DocumentTextPreviewResponse(
+                document.getId(),
+                document.getTitle(),
+                document.getProcessStatus(),
+                content.toString().trim()
+        );
+    }
 
     public ResponseEntity<?> viewFile(Long documentId) {
         DocumentResponse document = documentService.getById(documentId);
@@ -37,13 +64,19 @@ public class DocumentFileService {
                 : fileStorageService.getMimeTypeFromFileName(fileName);
 
         HttpHeaders headers = new HttpHeaders();
+        boolean storageOnly =
+                document.getProcessStatus() == DocumentProcessStatus.STORED_ONLY;
         headers.setContentDisposition(
-                ContentDisposition.inline().filename(fileName, StandardCharsets.UTF_8).build()
+                (storageOnly ? ContentDisposition.attachment() : ContentDisposition.inline())
+                        .filename(fileName, StandardCharsets.UTF_8)
+                        .build()
         );
 
         return ResponseEntity.ok()
                 .headers(headers)
-                .contentType(MediaType.parseMediaType(mimeType))
+                .contentType(storageOnly
+                        ? MediaType.APPLICATION_OCTET_STREAM
+                        : MediaType.parseMediaType(mimeType))
                 .body(resource);
     }
 

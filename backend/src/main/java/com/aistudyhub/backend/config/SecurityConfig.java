@@ -113,6 +113,124 @@ public class SecurityConfig {
                         .requestMatchers("/api/users/**")
                         .hasAnyRole("ADMIN", "MANAGER")
 
+                        // Adaptive Learning Hub course APIs
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/learning/courses"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/learning/courses/*/join"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/learning/courses/available",
+                                "/api/learning/courses/enrolled"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/learning/courses/teaching",
+                                "/api/learning/courses/*/learners"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/learning/courses/*"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/learning/courses/*/status",
+                                "/api/learning/courses/*/enrollment-password"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(HttpMethod.GET, "/api/learning/courses/*")
+                        .hasAnyRole("USER", "TEACHER", "ADMIN")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/learning/courses/*/content"
+                        ).hasAnyRole("USER", "TEACHER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/learning/courses/*/progress"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/learning/courses/*/modules",
+                                "/api/learning/courses/*/modules/*/lessons"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/learning/courses/*/modules/*",
+                                "/api/learning/courses/*/modules/*/lessons/*"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/learning/courses/*/modules/*/position",
+                                "/api/learning/courses/*/modules/*/lessons/*/position",
+                                "/api/learning/courses/*/modules/*/lessons/*/status"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/learning/courses/*/modules/*",
+                                "/api/learning/courses/*/modules/*/lessons/*"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/learning/lessons/*/completion"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/learning/lessons/*/completion"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                "/api/learning/courses/*/skills/**",
+                                "/api/learning/courses/*/skill-suggestions/**",
+                                "/api/learning/courses/*/learning-strategies/**",
+                                "/api/learning/courses/*/classification-groups"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/learning/courses/*/essays"
+                        ).hasAnyRole("USER", "TEACHER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/learning/courses/*/essays/my-submissions"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/learning/courses/*/essays/*/submissions",
+                                "/api/learning/courses/*/essays/*/roster",
+                                "/api/learning/courses/*/quizzes/*/results",
+                                "/api/learning/courses/*/quizzes/*/attempt-statuses"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/learning/courses/*/essays"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/learning/courses/*/essays/*/publish",
+                                "/api/learning/courses/*/essays/generate-draft",
+                                "/api/learning/courses/*/essays/*/ai-grading/queue",
+                                "/api/learning/courses/*/essays/*/submissions/*/manual-grading",
+                                "/api/learning/courses/*/essays/*/submissions/*/reopen",
+                                "/api/learning/courses/*/essays/*/submissions/*/approve",
+                                "/api/learning/courses/*/essays/*/submissions/*/release",
+                                "/api/learning/courses/*/essays/*/attempts/*/reset",
+                                "/api/learning/courses/*/quizzes/*/attempts/*/reset"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/learning/courses/*/essays/*/submissions/*/grading"
+                        ).hasRole("TEACHER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/learning/courses/*/essays/*/attempts",
+                                "/api/learning/courses/*/essays/*/attempts/*/submit",
+                                "/api/learning/courses/*/essays/*/attempts/*/cancel",
+                                "/api/learning/courses/*/quizzes/*/attempts",
+                                "/api/learning/courses/*/quizzes/*/attempts/*/submit",
+                                "/api/learning/courses/*/quizzes/*/attempts/*/cancel"
+                        ).hasRole("USER")
+
                         // Internal APIs must never be exposed
                         .requestMatchers("/api/internal/**").denyAll()
 

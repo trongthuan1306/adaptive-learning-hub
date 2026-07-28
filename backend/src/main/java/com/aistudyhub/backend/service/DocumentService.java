@@ -161,14 +161,18 @@ public class DocumentService {
         // now)
         String tags = buildTags(documentType, visibility);
 
-        // 7. Build Document record with PROCESSING status (ready for background AI
-        // work)
+        boolean aiProcessable = fileStorageService.isAiProcessable(file);
+
+        // Supported formats enter the AI pipeline. Other formats stay available
+        // for storage/download without being marked as failed processing.
         Document document = Document.builder()
                 .title(title)
                 .description(description)
                 .tags(tags)
                 .status(DocumentStatus.ACTIVE)
-                .processStatus(DocumentProcessStatus.PROCESSING)
+                .processStatus(aiProcessable
+                        ? DocumentProcessStatus.PROCESSING
+                        : DocumentProcessStatus.STORED_ONLY)
                 .user(user)
                 .category(category)
                 .folder(folder)
@@ -178,16 +182,20 @@ public class DocumentService {
                 .build();
 
         Document saved = documentRepository.save(document);
-        log.info("Document metadata saved — id={}, title='{}', processStatus=PROCESSING",
-                saved.getId(), saved.getTitle());
+        log.info("Document metadata saved — id={}, title='{}', processStatus={}",
+                saved.getId(), saved.getTitle(), saved.getProcessStatus());
 
         storageQuotaService.addStorageUsage(userId, file.getSize());
         log.info("Storage usage increased for userId={} by {} bytes", userId, file.getSize());
 
         // 8. Fire-and-forget: AI processing runs in a background thread.
         // The upload response is returned immediately to the frontend.
-        documentProcessingAsyncService.processDocumentAsync(saved.getId());
-        log.info("Background processing dispatched for document ID: {}", saved.getId());
+        if (aiProcessable) {
+            documentProcessingAsyncService.processDocumentAsync(saved.getId());
+            log.info("Background processing dispatched for document ID: {}", saved.getId());
+        } else {
+            log.info("Document ID {} is storage-only; AI processing skipped", saved.getId());
+        }
 
         return toResponse(saved);
     }

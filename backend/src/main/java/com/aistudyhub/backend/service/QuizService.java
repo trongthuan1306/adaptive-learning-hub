@@ -283,8 +283,10 @@ public class QuizService {
 
         return QuizGenerateResponse.builder()
                 .quizId(quiz.getId())
-                .documentId(quiz.getDocument().getId())
-                .documentTitle(quiz.getDocument().getTitle())
+                .documentId(quiz.getDocument() != null ? quiz.getDocument().getId() : null)
+                .documentTitle(quiz.getDocument() != null
+                        ? quiz.getDocument().getTitle()
+                        : quiz.getCourse() != null ? quiz.getCourse().getTitle() : null)
                 .title(quiz.getTitle())
                 .difficulty(quiz.getDifficulty())
                 .quizType(quiz.getQuizType())

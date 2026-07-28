@@ -53,6 +53,12 @@ spring:
       hibernate:
         format_sql: true
 
+  task:
+    scheduling:
+      pool:
+        size: 4
+      thread-name-prefix: scheduled-
+
   # ── File upload limits ───────────────────────────────────────────────────────
   servlet:
     multipart:
@@ -68,14 +74,24 @@ app:
   frontend:
     base-url: http://localhost:5173
 
-Cloudinary:
+cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME:}
   api-key: ${CLOUDINARY_API_KEY:}
   api-secret: ${CLOUDINARY_API_SECRET:}
+  # Development fallback: keep uploads working when Cloudinary credentials
+  # are absent or rejected. Set to false in production.
+  fallback-to-local: ${CLOUDINARY_FALLBACK_TO_LOCAL:true}
 
 ai:
   service:
     base-url: http://localhost:8000
+
+essay:
+  ai:
+    queue:
+      poll-ms: 2000
+      initial-delay-ms: 5000
+      recovery-ms: 60000
 
 # ── Vector store configuration ─────────────────────────────────────────────────
 # Options: "pgvector" or "pinecone"

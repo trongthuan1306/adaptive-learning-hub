@@ -11,6 +11,10 @@ import com.aistudyhub.backend.exception.NotFoundException;
 import com.aistudyhub.backend.repository.DocumentRepository;
 import com.aistudyhub.backend.repository.DocumentShareRepository;
 import com.aistudyhub.backend.repository.FolderShareRepository;
+import com.aistudyhub.backend.repository.CourseLessonRepository;
+import com.aistudyhub.backend.repository.CourseEnrollmentRepository;
+import com.aistudyhub.backend.enums.EnrollmentStatus;
+import com.aistudyhub.backend.enums.LessonStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +31,8 @@ public class DocumentAccessService {
     private final FolderShareRepository folderShareRepository;
     private final CurrentUserService currentUserService;
     private final RolePolicyService rolePolicyService;
+    private final CourseLessonRepository courseLessonRepository;
+    private final CourseEnrollmentRepository courseEnrollmentRepository;
 
     @Transactional(readOnly = true)
     public Document getAccessibleDocument(Long documentId) {
@@ -96,6 +102,10 @@ public class DocumentAccessService {
             return true;
         }
 
+        if (hasPublishedCourseAccess(user, document)) {
+            return true;
+        }
+
         Folder folder = document.getFolder();
         return folder != null
                 && folderShareRepository.hasActiveNonExpiredShare(folder.getId(), user.getId());
@@ -129,6 +139,10 @@ public class DocumentAccessService {
             return true;
         }
 
+        if (hasPublishedCourseAccess(user, document)) {
+            return true;
+        }
+
         Folder folder = document.getFolder();
         return folder != null
                 && folderShareRepository.hasActiveNonExpiredShareWithPermission(
@@ -153,6 +167,19 @@ public class DocumentAccessService {
         return Arrays.stream(document.getTags().split(","))
                 .map(tag -> tag.trim().toUpperCase(Locale.ROOT))
                 .anyMatch("PUBLIC"::equals);
+    }
+
+    private boolean hasPublishedCourseAccess(User user, Document document) {
+        return courseLessonRepository.findByDocument_Id(document.getId()).stream()
+                .filter(lesson -> lesson.getStatus() == LessonStatus.PUBLISHED)
+                .anyMatch(lesson ->
+                        courseEnrollmentRepository
+                                .existsByCourse_IdAndLearner_IdAndStatusNot(
+                                        lesson.getModule().getCourse().getId(),
+                                        user.getId(),
+                                        EnrollmentStatus.REMOVED
+                                )
+                );
     }
 
     private Document getActiveDocumentOrThrow(Long documentId) {

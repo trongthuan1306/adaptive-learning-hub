@@ -5,6 +5,8 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
+  GraduationCap,
+  Presentation,
 } from "lucide-react";
 import {
   useState,
@@ -28,6 +30,8 @@ export function RegisterPage() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [accountType, setAccountType] =
+    useState<"STUDENT" | "TEACHER">("STUDENT");
 
   const handleRegister = async (
     event: FormEvent<HTMLFormElement>,
@@ -65,6 +69,7 @@ export function RegisterPage() {
         fullName,
         email: normalizedEmail,
         password,
+        accountType,
       });
 
       const verificationEmail =
@@ -142,6 +147,51 @@ export function RegisterPage() {
             onSubmit={handleRegister}
             className="space-y-6"
           >
+            <fieldset>
+              <legend className="mb-3 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                I want to join as
+              </legend>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  {
+                    value: "STUDENT" as const,
+                    label: "Student",
+                    description: "Join and learn",
+                    icon: GraduationCap,
+                  },
+                  {
+                    value: "TEACHER" as const,
+                    label: "Teacher",
+                    description: "Create courses",
+                    icon: Presentation,
+                  },
+                ].map((option) => {
+                  const Icon = option.icon;
+                  const selected = accountType === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setAccountType(option.value)}
+                      aria-pressed={selected}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        selected
+                          ? "border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-600/10 dark:bg-blue-950/30 dark:text-blue-300"
+                          : "border-slate-200 text-slate-600 hover:border-blue-300 dark:border-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      <Icon className="mb-2 h-5 w-5" />
+                      <span className="block text-sm font-bold">
+                        {option.label}
+                      </span>
+                      <span className="text-xs opacity-75">
+                        {option.description}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">

@@ -34,6 +34,17 @@ public class QuizQuestion {
     @Column(name = "explanation", columnDefinition = "TEXT")
     private String explanation;
 
+    @Column(name = "reference_answer", columnDefinition = "TEXT")
+    private String referenceAnswer;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_skill_id")
+    private CourseSkill courseSkill;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer points = 1;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

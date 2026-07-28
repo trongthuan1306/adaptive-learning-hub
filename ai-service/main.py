@@ -16,6 +16,26 @@ from schemas.embed_schema import EmbedQueryRequest, EmbedQueryResponse
 from schemas.analyze_chat_query_schema import AnalyzeChatQueryRequest, AnalyzeChatQueryResponse
 from gemini_usage import extract_usage
 from schemas.usage_schema import UsageResponse
+from schemas.course_skill_schema import (
+    CourseSkillExtractionRequest,
+    CourseSkillExtractionResponse,
+)
+from course_skill_service import extract_course_skills
+from schemas.essay_grading_schema import (
+    EssayGradingRequest,
+    EssayGradingResponse,
+)
+from essay_grading_service import grade_essay
+from schemas.essay_generation_schema import (
+    EssayGenerationRequest,
+    EssayGenerationResponse,
+)
+from essay_generation_service import generate_essay_draft
+from schemas.learning_path_schema import (
+    LearningPathGenerationRequest,
+    LearningPathGenerationResponse,
+)
+from learning_path_service import generate_learning_path
 
 
 # ─── Logging ──────────────────────────────────────────────────────────────────
@@ -27,6 +47,36 @@ logging.basicConfig(
 logger = logging.getLogger("ai-service")
 
 app = FastAPI(title="AI Document Processing Service")
+
+
+@app.post(
+    "/generate-learning-path",
+    response_model=LearningPathGenerationResponse,
+)
+async def generate_learning_path_endpoint(
+    request: LearningPathGenerationRequest,
+):
+    return generate_learning_path(request)
+
+
+@app.post("/generate-essay-draft", response_model=EssayGenerationResponse)
+async def generate_essay_draft_endpoint(request: EssayGenerationRequest):
+    return generate_essay_draft(request)
+
+
+@app.post("/grade-essay", response_model=EssayGradingResponse)
+async def grade_essay_endpoint(request: EssayGradingRequest):
+    return grade_essay(request)
+
+
+@app.post(
+    "/extract-course-skills",
+    response_model=CourseSkillExtractionResponse,
+)
+async def extract_course_skills_endpoint(
+    request: CourseSkillExtractionRequest,
+):
+    return extract_course_skills(request)
 
 
 # ─── Request model ────────────────────────────────────────────────────────────

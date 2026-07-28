@@ -43,6 +43,7 @@ export const registerApi = (data: {
   fullName: string;
   email: string;
   password: string;
+  accountType: "STUDENT" | "TEACHER";
 }) => {
   return apiClient.post<EmailVerificationResponse>(
     "/api/auth/register",
